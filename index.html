@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Só o Vídeo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b0f;--panel:#15151c;--line:#26262f;--ink:#f2f2f5;--mute:#8d8d9a;--acc:#ff3b5c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1c1424 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 Sora,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- tela inicial ---------- */
+#home{min-height:100%;display:grid;place-items:center;padding:24px}
+.box{width:min(680px,100%);text-align:center}
+.logo{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:20px;margin-bottom:28px}
+.logo i{width:34px;height:24px;border-radius:7px;background:var(--acc);display:grid;place-items:center}
+.logo i::after{content:"";border-left:9px solid #fff;border-block:6px solid transparent;margin-left:2px}
+h1{font-size:clamp(30px,6vw,48px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 28px}
+form{display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px;transition:border-color .2s}
+form:focus-within{border-color:var(--acc)}
+form input{flex:1;background:none;border:0;outline:0;padding:0 12px;font-size:16px;min-height:44px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:0;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn.main{background:var(--acc);color:#fff}
+.btn.ghost{background:#22222b}
+.btn:focus-visible,.chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.err{color:#ff8197;min-height:24px;margin:10px 0 0;font-size:14px}
+.hist{margin-top:28px;text-align:left}
+.hist h2{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 10px}
+.chips{display:grid;gap:8px}
+.chip{display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;cursor:pointer;text-align:left;width:100%}
+.chip:hover{border-color:#3a3a46}
+.chip img{width:96px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222;flex:none}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.chip small{display:block;color:var(--mute);font-size:13px}
+@media(max-width:600px){form{flex-direction:column}form input{min-height:48px}.btn{width:100%}}
+
+/* ---------- player ---------- */
+#watch{display:none;min-height:100%;flex-direction:column}
+body.on #home{display:none}body.on #watch{display:flex}
+.bar{display:flex;align-items:center;gap:10px;padding:12px max(3vw,12px)}
+.bar .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.stage{flex:1;display:grid;place-items:center;padding:0 max(3vw,12px) max(3vw,12px)}
+.frame{width:min(100%,calc((100vh - 90px) * 16 / 9));aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 30px 80px -20px #000,0 0 0 1px var(--line);animation:in .35s ease-out}
+.frame.vert{aspect-ratio:9/16;width:min(100%,calc((100vh - 90px) * 9 / 16))}
+.frame iframe{width:100%;height:100%;border:0;display:block}
+@keyframes in{from{opacity:0;transform:scale(.97)}}
+.cine .bar{opacity:0;transition:opacity .3s}.cine .bar:hover{opacity:1}
+.cine .frame{border-radius:0;box-shadow:none}
+@media(max-width:600px){.bar .btn{padding:0 12px}.bar .hide-sm{display:none}}
+</style>
+</head>
+<body>
+
+<section id="home">
+  <div class="box">
+    <div class="logo"><i></i>Só o Vídeo</div>
+    <h1>Cole o link. Veja só o vídeo.</h1>
+    <p class="sub">Sem comentários, sem recomendações, sem distração. Funciona com YouTube (vídeos, Shorts, lives) e Vimeo.</p>
+    <form id="f" autocomplete="off">
+      <input id="url" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." aria-label="Link do vídeo">
+      <button type="button" class="btn ghost" id="paste">Colar</button>
+      <button type="submit" class="btn main">Assistir</button>
+    </form>
+    <p class="err" id="err" role="alert"></p>
+    <p class="err" id="filewarn" hidden>Você abriu esta página como arquivo (file://), e assim o YouTube mostra o erro 153. Abra por um servidor: Live Server no VS Code, ou rode <code>python -m http.server</code> na pasta e acesse localhost:8000.</p>
+    <div class="hist" id="hist" hidden>
+      <h2>Vistos recentemente</h2>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+</section>
+
+<section id="watch">
+  <div class="bar">
+    <button class="btn ghost" id="back" title="Voltar (Esc)">← Voltar</button>
+    <span class="t" id="title"></span>
+    <button class="btn ghost hide-sm" id="cine" title="Modo cinema (C)">Cinema</button>
+    <button class="btn ghost" id="full" title="Tela cheia (F)">Tela cheia</button>
+    <a class="btn ghost hide-sm" id="orig" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none">Original ↗</a>
+  </div>
+  <div class="stage"><div class="frame" id="frame"></div></div>
+</section>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const KEY = 'soovideo-hist';
+
+// Lê o link e descobre plataforma + id (+ tempo inicial)
+function parse(raw){
+  raw = (raw||'').trim();
+  if(!raw) return null;
+  if(/^[\w-]{11}$/.test(raw)) return {p:'yt', id:raw, t:0};
+  let u;
+  try{ u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); }catch{ return null; }
+  const h = u.hostname.replace(/^(www|m|music)\./,'');
+  const parts = u.pathname.split('/').filter(Boolean);
+  const t = toSec(u.searchParams.get('t') || u.searchParams.get('start') || '');
+  if(h === 'youtu.be' && parts[0]) return {p:'yt', id:parts[0].slice(0,11), t};
+  if(h === 'youtube.com' || h === 'youtube-nocookie.com'){
+    if(u.searchParams.get('v')) return {p:'yt', id:u.searchParams.get('v').slice(0,11), t};
+    if(['shorts','embed','live','v','e'].includes(parts[0]) && parts[1])
+      return {p:'yt', id:parts[1].slice(0,11), t, vert: parts[0]==='shorts'};
+  }
+  if(h === 'vimeo.com' || h === 'player.vimeo.com'){
+    const id = parts.find(x => /^\d+$/.test(x));
+    if(id) return {p:'vm', id, t};
+  }
+  return null;
+}
+function toSec(s){
+  if(/^\d+$/.test(s)) return +s;
+  const m = s.match(/(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?/);
+  return m ? (+m[1]||0)*3600 + (+m[2]||0)*60 + (+m[3]||0) : 0;
+}
+function embed(v){
+  if(v.p === 'yt'){
+    const q = new URLSearchParams({autoplay:1, rel:0, modestbranding:1, playsinline:1});
+    if(v.t) q.set('start', v.t);
+    if(location.protocol.startsWith('http')) q.set('origin', location.origin);
+    return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(v.id) + '?' + q;
+  }
+  return 'https://player.vimeo.com/video/' + encodeURIComponent(v.id) + '?autoplay=1&dnt=1&title=0&byline=0&portrait=0' + (v.t ? '#t=' + v.t + 's' : '');
+}
+const original = v => v.p === 'yt' ? 'https://www.youtube.com/watch?v=' + v.id + (v.t ? '&t=' + v.t : '') : 'https://vimeo.com/' + v.id;
+const thumb = v => v.p === 'yt' ? 'https://i.ytimg.com/vi/' + v.id + '/mqdefault.jpg' : '';
+
+// Histórico local
+function loadHist(){ try{ return JSON.parse(localStorage.getItem(KEY)) || []; }catch{ return []; } }
+function saveHist(list){ try{ localStorage.setItem(KEY, JSON.stringify(list.slice(0,8))); }catch{} }
+function addHist(v, title){
+  const list = loadHist().filter(x => !(x.p === v.p && x.id === v.id));
+  list.unshift({p:v.p, id:v.id, t:v.t, vert:!!v.vert, title: title || ''});
+  saveHist(list); drawHist();
+}
+function drawHist(){
+  const list = loadHist();
+  $('#hist').hidden = !list.length;
+  const chips = $('#chips'); chips.textContent = '';
+  list.forEach(v => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button';
+    if(thumb(v)){ const img = document.createElement('img'); img.src = thumb(v); img.alt = ''; img.loading = 'lazy'; b.append(img); }
+    const s = document.createElement('span');
+    s.textContent = v.title || (v.p === 'yt' ? 'Vídeo do YouTube' : 'Vídeo do Vimeo');
+    const sm = document.createElement('small'); sm.textContent = v.p === 'yt' ? 'YouTube · ' + v.id : 'Vimeo · ' + v.id;
+    s.append(sm); b.append(s);
+    b.onclick = () => play(v);
+    chips.append(b);
+  });
+}
+
+// Título via oEmbed (se a rede permitir)
+async function fetchTitle(v){
+  const api = v.p === 'yt'
+    ? 'https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(original(v))
+    : 'https://vimeo.com/api/oembed.json?url=' + encodeURIComponent(original(v));
+  try{ const r = await fetch(api); if(r.ok) return (await r.json()).title || ''; }catch{}
+  return '';
+}
+
+async function play(v, push = true){
+  const fr = $('#frame');
+  fr.className = 'frame' + (v.vert ? ' vert' : '');
+  fr.textContent = '';
+  const ifr = document.createElement('iframe');
+  ifr.src = embed(v);
+  ifr.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+  ifr.allowFullscreen = true;
+  ifr.referrerPolicy = 'strict-origin-when-cross-origin';
+  ifr.title = 'Player de vídeo';
+  fr.append(ifr);
+  $('#orig').href = original(v);
+  $('#title').textContent = '';
+  document.body.classList.add('on');
+  if(push) history.pushState(null, '', '#' + v.p + '-' + v.id + (v.vert ? '-s' : '') + (v.t ? '-' + v.t : ''));
+  addHist(v, '');
+  const t = await fetchTitle(v);
+  if(t){ $('#title').textContent = t; document.title = t + ' · Só o Vídeo'; addHist(v, t); }
+}
+function home(push = true){
+  document.body.classList.remove('on','cine');
+  $('#frame').textContent = '';
+  document.title = 'Só o Vídeo';
+  if(push) history.pushState(null, '', location.pathname + location.search);
+  $('#url').value = ''; $('#url').focus();
+}
+function fromHash(){
+  const m = location.hash.match(/^#(yt|vm)-([\w-]+?)(-s)?(?:-(\d+))?$/);
+  if(m) play({p:m[1], id:m[2], vert:!!m[3], t:+m[4]||0}, false);
+  else{
+    const q = new URLSearchParams(location.search).get('v') || new URLSearchParams(location.search).get('url');
+    const v = parse(q);
+    if(v) play(v, false); else home(false);
+  }
+}
+
+$('#f').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = parse($('#url').value);
+  if(!v){ $('#err').textContent = 'Não reconheci esse link. Use um link do YouTube ou do Vimeo.'; return; }
+  $('#err').textContent = '';
+  play(v);
+});
+$('#url').addEventListener('input', () => { $('#err').textContent = ''; });
+$('#url').addEventListener('paste', () => setTimeout(() => { if(parse($('#url').value)) $('#f').requestSubmit(); }, 0));
+$('#paste').onclick = async () => {
+  try{ $('#url').value = await navigator.clipboard.readText(); $('#f').requestSubmit(); }
+  catch{ $('#err').textContent = 'Seu navegador bloqueou o acesso. Cole com Ctrl+V.'; $('#url').focus(); }
+};
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  e.preventDefault();
+  const v = parse(e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text'));
+  if(v) play(v);
+});
+$('#back').onclick = () => home();
+$('#cine').onclick = () => document.body.classList.toggle('cine');
+$('#full').onclick = () => { const f = $('#frame'); (document.fullscreenElement ? document.exitFullscreen() : f.requestFullscreen()).catch(()=>{}); };
+document.addEventListener('keydown', e => {
+  if(!document.body.classList.contains('on') || e.target.tagName === 'INPUT') return;
+  if(e.key === 'Escape' && !document.fullscreenElement) home();
+  if(e.key.toLowerCase() === 'c') $('#cine').click();
+  if(e.key.toLowerCase() === 'f') $('#full').click();
+});
+window.addEventListener('popstate', fromHash);
+
+if(location.protocol === 'file:') $('#filewarn').hidden = false;
+drawHist();
+fromHash();
+}
+</script>
+</body>
+</html>
