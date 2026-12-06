@@ -60,7 +60,7 @@ body.on #home{display:none}body.on #watch{display:flex}
 
 <section id="home">
   <div class="box">
-    <div class="logo"><i></i>Só o Vídeo</div>
+    <div class="logo"><i></i>VideoS</div>
     <h1>Cole o link. Veja só o vídeo.</h1>
     <p class="sub">Sem comentários, sem recomendações, sem distração. Funciona com YouTube (vídeos, Shorts, lives) e Vimeo.</p>
     <form id="f" autocomplete="off">
@@ -183,12 +183,12 @@ async function play(v, push = true){
   if(push) history.pushState(null, '', '#' + v.p + '-' + v.id + (v.vert ? '-s' : '') + (v.t ? '-' + v.t : ''));
   addHist(v, '');
   const t = await fetchTitle(v);
-  if(t){ $('#title').textContent = t; document.title = t + ' · Só o Vídeo'; addHist(v, t); }
+  if(t){ $('#title').textContent = t; document.title = t + ' · VideoS'; addHist(v, t); }
 }
 function home(push = true){
   document.body.classList.remove('on','cine');
   $('#frame').textContent = '';
-  document.title = 'Só o Vídeo';
+  document.title = 'VideoS';
   if(push) history.pushState(null, '', location.pathname + location.search);
   $('#url').value = ''; $('#url').focus();
 }
